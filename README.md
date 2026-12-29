@@ -6,12 +6,9 @@ KGP Navigator is a unified indoor-outdoor navigation system for IIT Kharagpur th
 
 ## 🌐 Quick Start
 
-**Start the server** from project root:
-```bash
-server/build/kgp_nav.exe
-```
-
-**Open:** `http://127.0.0.1:8080/` in your browser.
+1. **Build the server** by double-clicking `build.bat` (or running `build.bat` from project root). It checks project files, `requirements.txt`, toolchain, and C++ single-header dependencies, then compiles `server/build/kgp_nav.exe`.
+2. **Start the server** by double-clicking `run.bat` (or running `run.bat`). If `server/build/kgp_nav.exe` has not been built yet, `run.bat` automatically runs `build.bat` first.
+3. **Open:** `http://127.0.0.1:8080/` in your browser.
 
 The server serves both the API and the static frontend files — no separate HTTP server needed.
 
@@ -29,13 +26,13 @@ Real-time search across 60+ named campus buildings with autocomplete dropdown, m
 Select a room inside your origin or destination building (e.g. "A 107", "B 401") and get step-by-step indoor directions with corridor turns, staircase/elevator transitions, distance, and arrival confirmation.
 
 ### 🚶 Outdoor Turn-by-Turn Directions
-Dijkstra shortest path on the 7000+ node campus walk graph generates human-readable directions: "Walk 19m", "Take the right road", "Turn left", with final arrival phrase like "JCB Hall of Residence is on your left".
+Dijkstra shortest path on the 1,540-node campus walk graph generates human-readable directions: "Walk 19m", "Take the right road", "Turn left", with final arrival phrase like "JCB Hall of Residence is on your left".
 
 ### 🔗 Combined Indoor + Outdoor Routing
 Seamlessly navigate from a room in one building to a room in another — the backend stitches together indoor-from + outdoor + indoor-to segments into a single unified itinerary with section headers.
 
 ### 🔐 User Authentication
-Register and login to access indoor navigation features. Token-based session management with 7-day expiry. Password hashing with salted storage.
+Register and login to access indoor navigation features. Token-based session management with 7-day expiry, CSPRNG tokens, and PBKDF2-HMAC-SHA256 salted password hashing (with automatic upgrade from legacy records on login).
 
 ---
 
@@ -57,36 +54,6 @@ Register and login to access indoor navigation features. Token-based session man
 * Dijkstra shortest path (outdoor + indoor)
 * OSMnx — OpenStreetMap data acquisition
 * Custom JSON graph format (indoor / outdoor)
-
----
-
-## 📁 Project Structure
-
-```text
-kgp_nav/
-│
-├── client/                  # Frontend web application
-│   ├── index.html           # Main map & navigation UI
-│   ├── css/                 # Stylesheets (auth, map, search, sidebar)
-│   ├── js/                  # JavaScript modules (api, auth, layers,
-│   │                        #   map, route, search, ui)
-│   └── data/                # GeoJSON rendering data
-│
-├── server/                  # C++ backend
-│   ├── include/             # Headers (auth, buildings, graph,
-│   │                        #   indoor, pathfinder, server, sha256)
-│   ├── src/                 # Source files (auth, buildings, graph,
-│   │                        #   indoor, main, pathfinder, server)
-│   ├── data/                # Navigation data
-│   │   ├── indoor/          # Per-building indoor graphs
-│   │   ├── outdoor/         # Campus graph + buildings JSON
-│   │   └── users.json       # Registered users (gitignored)
-│   ├── Cmakelists.txt       # Build configuration
-│   └── start.sh             # Build & run script (MSYS2/MinGW)
-│
-├── screenshots/             # Screenshots
-└── README.md
-```
 
 ---
 
@@ -121,7 +88,29 @@ kgp_nav/
 
 ## Usage
 
-### Build & Run Backend
+### Prerequisites
+
+* **Windows build toolchain (MSYS2 UCRT64 or MinGW-w64):** `g++` (C++17), `cmake` (3.16+), and `mingw32-make` (or `ninja`)
+  ```bash
+  pacman -S mingw-w64-ucrt-x86_64-gcc mingw-w64-ucrt-x86_64-cmake mingw-w64-ucrt-x86_64-make
+  ```
+* **Optional Python packages** (only needed to regenerate OpenStreetMap data via `download_data.py`, listed in [requirements.txt](requirements.txt)):
+  ```bash
+  pip install -r requirements.txt
+  ```
+
+### Build & Run (Windows)
+
+```bat
+build.bat                  :: checks environment, deps, and builds server\build\kgp_nav.exe
+run.bat                    :: starts server (auto-runs build.bat if exe is missing)
+run.bat 8081               :: optional custom port
+run.bat 8080 server/data   :: optional custom port and data directory
+```
+
+`build.bat` and `run.bat` both support `--no-pause` for non-interactive shells.
+
+### Build & Run (MSYS2 / Manual)
 
 ```bash
 cd server
@@ -168,11 +157,11 @@ The server serves both the frontend and API at `http://127.0.0.1:8080/`.
 
 | Endpoint | Parameters | Description |
 |---|---|---|
-| `GET /auth/register` | `?email=&username=&password=` | Create account (min 8 char password) |
-| `GET /auth/login` | `?login=&password=` | Login by username or email |
+| `POST /auth/register` | JSON: `{email, username, password}` | Create account (min 8 char password) |
+| `POST /auth/login` | JSON: `{login, password}` | Login by username or email |
 | `GET /auth/validate` | — (uses Bearer token) | Check if token is valid |
 | `GET /auth/me` | — (uses Bearer token) | Get current user profile |
-| `GET /auth/logout` | — (uses Bearer token) | Invalidate session |
+| `POST /auth/logout` | — (uses Bearer token) | Invalidate session |
 
 ---
 

@@ -12,3 +12,4 @@ download_data.py
 client/indoor_editor.html
 .vscode
 server/data/users.json
+benchmark_test/

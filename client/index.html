@@ -14,10 +14,7 @@
 </head>
 <body>
 
-  <!-- LEFT PANEL -->
   <aside id="left-panel">
-
-    <!-- Header -->
     <div id="panel-header">
       <div id="logo">
         <div id="logo-mark">
@@ -64,96 +61,84 @@
       </div>
     </div>
 
-    <!-- Outdoor content -->
     <div id="outdoor-content">
-
-    <!-- Search expand button (visible when search is collapsed) -->
-    <button id="search-expand-btn" title="Show search">
-      <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-        <circle cx="6" cy="6" r="5" stroke="currentColor" stroke-width="1.4"/>
-        <line x1="9.5" y1="9.5" x2="13" y2="13" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
-      </svg>
-      Search
-    </button>
-
-    <!-- Search section -->
-    <div id="search-section">
-
-      <div id="fields-wrap">
-        <div class="field-wrap" id="origin-wrap">
-          <div class="field-dot origin-dot"></div>
-          <div class="field-inner">
-            <label class="field-label">FROM</label>
-            <div class="inputs-row">
-               <input type="text" id="origin-input" placeholder="Search origin..." autocomplete="off" readonly onfocus="this.removeAttribute('readonly')"/>
-              <div class="room-select-wrap">
-                <input type="text" id="origin-room-input" placeholder="Main gate" autocomplete="off" disabled/>
-                <div class="room-dropdown" id="origin-room-dropdown"></div>
-              </div>
-            </div>
-          </div>
-          <div class="search-dropdown" id="origin-dropdown"></div>
-        </div>
-
-        <div class="field-wrap" id="dest-wrap">
-          <div class="field-dot dest-dot"></div>
-          <div class="field-inner">
-            <label class="field-label">TO</label>
-            <div class="inputs-row">
-               <input type="text" id="dest-input" placeholder="Search destination..." autocomplete="off" readonly onfocus="this.removeAttribute('readonly')"/>
-              <div class="room-select-wrap">
-                <input type="text" id="dest-room-input" placeholder="Main gate" autocomplete="off" disabled/>
-                <div class="room-dropdown" id="dest-room-dropdown"></div>
-              </div>
-            </div>
-          </div>
-          <div class="search-dropdown" id="dest-dropdown"></div>
-        </div>
-      </div>
-
-      <button id="route-btn">
+      <button id="search-expand-btn" title="Show search">
         <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
-          <path d="M1 7h12M8 2l5 5-5 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="6" cy="6" r="5" stroke="currentColor" stroke-width="1.4"/>
+          <line x1="9.5" y1="9.5" x2="13" y2="13" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
         </svg>
-        Get Route
+        Search
       </button>
 
-    </div>
+      <div id="search-section">
+        <div id="fields-wrap">
+          <div class="field-wrap" id="origin-wrap">
+            <div class="field-dot origin-dot"></div>
+            <div class="field-inner">
+              <label class="field-label">FROM</label>
+              <div class="inputs-row">
+                <input type="text" id="origin-input" placeholder="Search origin..." autocomplete="off" readonly onfocus="this.removeAttribute('readonly')"/>
+                <div class="room-select-wrap">
+                  <input type="text" id="origin-room-input" placeholder="Main gate" autocomplete="off" disabled/>
+                  <div class="room-dropdown" id="origin-room-dropdown"></div>
+                </div>
+              </div>
+            </div>
+            <div class="search-dropdown" id="origin-dropdown"></div>
+          </div>
 
-    <!-- Divider -->
-    <div class="panel-divider"></div>
-
-    <!-- Route result -->
-    <div id="route-result" class="hidden">
-
-      <div id="route-stats">
-        <div class="stat-card">
-          <div class="stat-value" id="route-distance">—</div>
-          <div class="stat-label">Distance</div>
+          <div class="field-wrap" id="dest-wrap">
+            <div class="field-dot dest-dot"></div>
+            <div class="field-inner">
+              <label class="field-label">TO</label>
+              <div class="inputs-row">
+                <input type="text" id="dest-input" placeholder="Search destination..." autocomplete="off" readonly onfocus="this.removeAttribute('readonly')"/>
+                <div class="room-select-wrap">
+                  <input type="text" id="dest-room-input" placeholder="Main gate" autocomplete="off" disabled/>
+                  <div class="room-dropdown" id="dest-room-dropdown"></div>
+                </div>
+              </div>
+            </div>
+            <div class="search-dropdown" id="dest-dropdown"></div>
+          </div>
         </div>
-        <div class="stat-card">
-          <div class="stat-value" id="route-time">—</div>
-          <div class="stat-label">Walking</div>
-        </div>
+
+        <button id="route-btn">
+          <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
+            <path d="M1 7h12M8 2l5 5-5 5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          Get Route
+        </button>
       </div>
 
-      <div id="route-path-section">
-        <div class="section-label">ROUTE</div>
-        <div id="steps-list"></div>
+      <div class="panel-divider"></div>
+
+      <div id="route-result" class="hidden">
+        <div id="route-stats">
+          <div class="stat-card">
+            <div class="stat-value" id="route-distance">—</div>
+            <div class="stat-label">Distance</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-value" id="route-time">—</div>
+            <div class="stat-label">Walking</div>
+          </div>
+        </div>
+
+        <div id="route-path-section">
+          <div class="section-label">ROUTE</div>
+          <div id="steps-list"></div>
+        </div>
+
+        <button id="clear-route-btn">
+          <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+            <path d="M1 1l10 10M11 1L1 11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+          </svg>
+          Clear route
+        </button>
       </div>
-
-      <button id="clear-route-btn">
-        <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
-          <path d="M1 1l10 10M11 1L1 11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-        </svg>
-        Clear route
-      </button>
-
     </div>
 
-    </div> <!-- /outdoor-content -->
-
-    <!-- Auth box -->
     <div id="auth-box">
       <button id="get-started-btn">Get Started</button>
       <div id="auth-profile-row" style="display:none">
@@ -169,28 +154,20 @@
       </div>
     </div>
 
-    <!-- Status -->
     <div id="status-bar">
       <span class="status-dot"></span>
       <span id="status-text">Ready</span>
     </div>
-
   </aside>
 
-  <!-- MAP -->
   <div id="map"></div>
 
-  <!-- EXPAND PANEL BUTTON (visible when collapsed) -->
   <button id="expand-btn" title="Expand sidebar" onclick="togglePanel()" style="display:none">
     <svg width="14" height="14" viewBox="0 0 14 14" fill="none">
       <path d="M5 2L10 7L5 12" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
     </svg>
   </button>
 
-  <!-- SCALE BAR -->
-  <div id="scale-bar"></div>
-
-  <!-- Auth modal -->
   <div id="auth-modal" class="modal-overlay" style="display:none">
     <div class="auth-card" id="auth-card-container">
       <button class="auth-card-close" id="auth-modal-close">
@@ -221,7 +198,7 @@
         </div>
         <div class="form-group">
           <label for="auth-modal-reg-username">Username</label>
-          <input type="text" id="auth-modal-reg-username" placeholder="3\u201320 chars, start with a letter" autocomplete="off"/>
+          <input type="text" id="auth-modal-reg-username" placeholder="3–20 chars, start with a letter" autocomplete="off"/>
         </div>
         <div class="form-group">
           <label for="auth-modal-reg-pass">Password</label>
@@ -237,7 +214,6 @@
     </div>
   </div>
 
-  <!-- Profile modal -->
   <div id="profile-modal" class="modal-overlay" style="display:none">
     <div class="profile-card">
       <button class="auth-card-close" id="profile-modal-close">

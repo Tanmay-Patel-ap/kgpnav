@@ -1,91 +1,82 @@
-// ── STATE ─────────────────────────────────────────────────────────
 let routeLines = [];
 
-// ── DRAW ROUTE ────────────────────────────────────────────────────
 async function fetchAndDrawRoute(originBuilding, destBuilding, originRoom, destRoom) {
   clearRoute();
   setStatus('ROUTING...');
 
-  // If rooms selected but not authenticated, block
-  const isAuth = !!localStorage.getItem('kgp_auth_token');
-  if ((originRoom || destRoom) && !isAuth) {
+  const hasIndoor = !!(originRoom || destRoom);
+  if (hasIndoor && !localStorage.getItem('kgp_auth_token')) {
     setStatus('LOG IN FOR INDOOR ROUTING');
     return;
   }
 
   try {
-    // Decide which endpoint to call
-    const hasIndoor = (originRoom || destRoom);
     const data = hasIndoor
       ? await API.getCombinedRoute(originBuilding.id, originRoom || '', destBuilding.id, destRoom || '')
       : await API.getRoute(originBuilding.id, destBuilding.id);
 
-    if (!data || !data.path || data.path.length === 0) {
+    if (!data || !Array.isArray(data.path) || data.path.length === 0) {
       setStatus('NO ROUTE FOUND');
       return;
     }
-    const path = data.path;
 
-    drawRouteLine(path);
+    drawRouteLine(data.path);
     showSidebar();
 
-    // Highlight origin + dest buildings
     resetAllBuildings();
-    highlightBuilding(originBuilding.name, 'route');
-    highlightBuilding(destBuilding.name,   'route');
+    highlightBuilding(originBuilding.name, 'route', false);
+    highlightBuilding(destBuilding.name, 'route', false);
 
-    // Fit map to route (outdoor path only)
-    const bounds = path.filter(p => p && p.lat != null && p.lon != null).map(p => [p.lat, p.lon]);
-    window.map.fitBounds(bounds, { padding: [60, 60] });
+    const bounds = data.path
+      .filter(p => p && typeof p.lat === 'number' && typeof p.lon === 'number')
+      .map(p => [p.lat, p.lon]);
+    if (bounds.length >= 2) {
+      window.map.fitBounds(bounds, { padding: [60, 60] });
+    } else if (bounds.length === 1) {
+      window.map.flyTo(bounds[0], 18, { duration: 0.8 });
+    }
 
-    // Show combined steps if available, else use traditional format
     if (data.steps) {
       updateSidebarCombined(originBuilding, destBuilding, data);
     } else {
       updateSidebar(originBuilding, destBuilding, data);
     }
 
-    // Collapse search section
     const oc = document.getElementById('outdoor-content');
     if (oc) oc.classList.add('search-collapsed');
-
     setStatus('ROUTE ACTIVE');
-
   } catch (err) {
     console.error(err);
-    setStatus('ERROR — CHECK SERVER');
+    const msg = err && err.message ? err.message : '';
+    if (msg.includes('401')) setStatus('SESSION EXPIRED - PLEASE LOG IN');
+    else if (msg.includes('404')) setStatus('ROUTE NOT FOUND');
+    else setStatus('ERROR - CHECK SERVER');
   }
 }
 
-// ── POLYLINE ──────────────────────────────────────────────────────
 function drawRouteLine(path) {
-  if (!path || !Array.isArray(path) || path.length < 2 || !window.map) return;
-
-  const latlngs = [];
-  for (const p of path) {
-    if (p && typeof p.lat === 'number' && typeof p.lon === 'number') {
-      latlngs.push([p.lat, p.lon]);
-    }
-  }
-  if (latlngs.length < 2) { console.warn('[route] Too few valid coords'); return; }
+  if (!Array.isArray(path) || path.length < 2 || !window.map) return;
+  const latlngs = path
+    .filter(p => p && typeof p.lat === 'number' && typeof p.lon === 'number')
+    .map(p => [p.lat, p.lon]);
+  if (latlngs.length < 2) return;
 
   routeLines.push(L.polyline(latlngs, {
-    color:   '#00d4ff',
-    weight:  4,
+    color: '#00d4ff',
+    weight: 4,
     opacity: 0.9,
     lineJoin: 'round',
-    lineCap:  'round',
+    lineCap: 'round'
   }).addTo(window.map));
 
   routeLines.push(L.polyline(latlngs, {
-    color:     '#00d4ff',
-    weight:    2,
-    opacity:   0.5,
-    dashArray: '8 8',
+    color: '#00d4ff',
+    weight: 2,
+    opacity: 0.5,
+    dashArray: '8 8'
   }).addTo(window.map));
 }
 
-// ── CLEAR ROUTE ───────────────────────────────────────────────────
 function clearRoute() {
   if (window.map) {
     routeLines.forEach(line => { try { window.map.removeLayer(line); } catch (_) {} });

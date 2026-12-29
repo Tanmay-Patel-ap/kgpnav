@@ -1,11 +1,25 @@
 #include "buildings.h"
 #include <nlohmann/json.hpp>
+#include <cctype>
 #include <fstream>
 #include <iostream>
-#include <algorithm>
-#include <cctype>
 
 using json = nlohmann::json;
+
+static bool icontains(const std::string& haystack, const std::string& needle) {
+    if (needle.empty()) return true;
+    if (needle.size() > haystack.size()) return false;
+    for (size_t i = 0; i <= haystack.size() - needle.size(); ++i) {
+        size_t j = 0;
+        while (j < needle.size() &&
+               std::tolower(static_cast<unsigned char>(haystack[i + j])) ==
+               std::tolower(static_cast<unsigned char>(needle[j]))) {
+            ++j;
+        }
+        if (j == needle.size()) return true;
+    }
+    return false;
+}
 
 bool loadBuildings(const std::string& path, std::vector<Building>& buildings) {
     std::ifstream f(path);
@@ -18,7 +32,7 @@ bool loadBuildings(const std::string& path, std::vector<Building>& buildings) {
     try {
         f >> j;
     } catch (const json::exception& e) {
-        std::cerr << "[buildings] JSON parse error: " << e.what() << "\n";
+        std::cerr << "[buildings] Parse error: " << e.what() << "\n";
         return false;
     }
 
@@ -27,42 +41,32 @@ bool loadBuildings(const std::string& path, std::vector<Building>& buildings) {
         return false;
     }
 
+    buildings.clear();
+    buildings.reserve(j.size());
+
     for (const auto& b : j) {
-        if (!b.is_object()) { std::cerr << "[buildings] Skipping non-object entry\n"; continue; }
-
-        // Skip unnamed entries
-        if (!b.contains("name") || b["name"].is_null()) continue;
-        std::string name = b["name"];
-        if (name.empty() || name == "nan") continue;
-
+        if (!b.is_object()) continue;
         try {
-            Building bld;
-            bld.id          = b.at("id");
-            bld.name        = name;
-            bld.lat         = b.at("lat");
-            bld.lon         = b.at("lon");
-            bld.node_id     = b.value("node_id", -1);
-            bld.osm_node_id = b.value("osm_node_id", -1L);
+            if (!b.contains("name") || !b["name"].is_string()) continue;
+            std::string name = b["name"].get<std::string>();
+            if (name.empty() || name == "nan") continue;
 
-            // Validate coordinates
-            if (bld.lat < -90 || bld.lat > 90) { std::cerr << "[buildings] Invalid lat for " << name << "\n"; continue; }
-            if (bld.lon < -180 || bld.lon > 180) { std::cerr << "[buildings] Invalid lon for " << name << "\n"; continue; }
-
-            buildings.push_back(bld);
+            Building bld{
+                b.at("building_id"),
+                std::move(name),
+                b.at("lat"),
+                b.at("lon"),
+                b.value("nearest_node_id", -1)
+            };
+            if (bld.lat < -90.0 || bld.lat > 90.0 || bld.lon < -180.0 || bld.lon > 180.0) continue;
+            buildings.push_back(std::move(bld));
         } catch (const json::exception& e) {
-            std::cerr << "[buildings] Skipping bad entry: " << e.what() << "\n";
+            std::cerr << "[buildings] Bad entry: " << e.what() << "\n";
         }
     }
 
-    std::cout << "[buildings] Loaded " << buildings.size() << " named buildings\n";
+    std::cout << "[buildings] " << buildings.size() << " buildings\n";
     return true;
-}
-
-// ── SEARCH ─────────────────────────────────────────────────────────
-static std::string toLower(std::string s) {
-    std::transform(s.begin(), s.end(), s.begin(),
-                   [](unsigned char c){ return std::tolower(c); });
-    return s;
 }
 
 std::vector<Building> searchBuildings(
@@ -70,13 +74,14 @@ std::vector<Building> searchBuildings(
     const std::string& query,
     int limit)
 {
-    std::string q = toLower(query);
     std::vector<Building> results;
+    if (limit <= 0) return results;
+    results.reserve(static_cast<size_t>(limit));
 
     for (const auto& b : buildings) {
-        if (toLower(b.name).find(q) != std::string::npos) {
+        if (icontains(b.name, query)) {
             results.push_back(b);
-            if ((int)results.size() >= limit) break;
+            if (static_cast<int>(results.size()) >= limit) break;
         }
     }
     return results;

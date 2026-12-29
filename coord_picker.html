@@ -69,7 +69,6 @@
   <div id="node-info">
     <div class="ni-title">Graph Node</div>
     <div class="ni-row">Node ID: <span class="ni-val" id="ni-id"></span></div>
-    <div class="ni-row">OSM ID: <span class="ni-val" id="ni-osm"></span></div>
     <div class="ni-row">LAT: <span class="ni-val" id="ni-lat"></span></div>
     <div class="ni-row">LON: <span class="ni-val" id="ni-lon"></span></div>
     <div class="ni-row">Edges: <span class="ni-val" id="ni-edges"></span></div>
@@ -148,7 +147,7 @@
   }
 
   // ── LOAD ROADS (your data) ──
-  fetch('./client/public/data/outdoor/rendering/roads.geojson')
+  fetch('./client/data/outdoor/roads.geojson')
     .then(function(r) { if (!r.ok) throw new Error('HTTP ' + r.status); return r.json(); })
     .then(function(data) {
       L.geoJSON(data, {
@@ -187,25 +186,20 @@
       nodeAdj[e.to].push(e.from);
     });
 
+    // convert nodes object to array
+    var nodeList = Object.values(graph.nodes);
+
     // render edges as subtle lines
     var edgeLines = graph.edges.map(function(e) {
       var from = graph.nodes[e.from];
       var to = graph.nodes[e.to];
+      if (!from || !to) return null;
       return [[from.lat, from.lon], [to.lat, to.lon]];
-    });
+    }).filter(function(ln) { return ln; });
     L.polyline(edgeLines, { color:'#ff5722', weight:0.8, opacity:0.25 }).addTo(map);
 
     // render nodes with hover tooltips
-    var nodeLayer = L.geoJSON(null, {
-      pointToLayer: function(feature, latlng) {
-        return L.circleMarker(latlng, {
-          radius: 3, color: '#ff5722', fillColor: '#ff5722',
-          fillOpacity: 0.7, weight: 0.5, opacity: 0.8
-        });
-      }
-    });
-
-    graph.nodes.forEach(function(n) {
+    nodeList.forEach(function(n) {
       var pt = L.circleMarker([n.lat, n.lon], {
         radius: 3, color: '#ff5722', fillColor: '#ff5722',
         fillOpacity: 0.7, weight: 0.5, opacity: 0.8
@@ -215,7 +209,6 @@
         pt.setStyle({ radius: 6, fillColor: '#ffab00', color: '#ffab00', fillOpacity: 1, weight: 2 });
         var edgeCount = (nodeAdj[n.id] || []).length;
         document.getElementById('ni-id').textContent = n.id;
-        document.getElementById('ni-osm').textContent = n.osm_id;
         document.getElementById('ni-lat').textContent = n.lat;
         document.getElementById('ni-lon').textContent = n.lon;
         document.getElementById('ni-edges').textContent = edgeCount;
@@ -223,7 +216,7 @@
       });
 
       pt.on('mouseout', function() {
-        pt.setStyle({ radius: 3, color: '#ff5722', fillColor: '#ff5722', fillOpacity: 0.7, weight: 0.5, opacity: 0.8 });
+        pt.setStyle({ radius: 10, color: '#ff5722', fillColor: '#ff5722', fillOpacity: 0.7, weight: 0.5, opacity: 0.8 });
       });
 
       pt.bindTooltip('Node ' + n.id, { permanent: false, direction: 'top', offset: [0, -6] });
